@@ -990,6 +990,10 @@ tbody td{padding:8px 9px;font-size:var(--fs-xs);text-align:center;vertical-align
             <span id="sumTotal" style="color:var(--honey-300);font-weight:900;font-size:12px">0</span>
           </div>
         </div>
+        <div class="form-group" id="importedReasonsBox" style="grid-column:1/-1;display:none;background:var(--surface-2);border:1px dashed var(--honey-400);border-radius:10px;padding:10px 12px">
+          <label style="color:var(--honey-300)">💬 أسباب مستوردة من تعليقات ملف الإكسل (للعرض فقط — لتعديلها افتح التعليق فى ملف الإكسل الأصلى)</label>
+          <div id="importedReasonsList" style="display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:11px;color:var(--text)"></div>
+        </div>
         <div class="form-section">🧮 النتائج المحسوبة</div>
         <div class="form-group"><label>نقاط Demerit</label><input class="fc" readonly id="f_demerit"></div>
         <div class="form-group"><label>درجة الجودة</label><input class="fc" readonly id="f_qgrade"></div>
@@ -1496,14 +1500,14 @@ function renderTable(){
     <td><strong>${n0(e.actualProd)}</strong></td>
     <td style="color:var(--text2)">${n0(e.plannedProd)}</td>
     <td style="color:${e.pctProd>=.95?"var(--green)":e.pctProd>=.85?"var(--orange)":"var(--red)"}">${pct(e.pctProd)}</td>
-    <td style="color:${e.overProcess>0?"var(--orange)":"var(--text2)"}">${e.overProcess||0}</td>
-    <td style="color:${e.rework>0?"var(--orange)":"var(--text2)"}">${e.rework||0}</td>
-    <td style="color:${e.downtime>0?"var(--red)":"var(--text2)"}">${e.downtime||0}</td>
+    <td style="color:${e.overProcess>0?"var(--orange)":"var(--text2)"}" ${e.opReason?`title="سبب Over Process: ${e.opReason.replace(/"/g,'&quot;')}"`:''}>${e.overProcess||0}${e.opReason?' 💬':''}</td>
+    <td style="color:${e.rework>0?"var(--orange)":"var(--text2)"}" ${e.rwReason?`title="سبب Rework: ${e.rwReason.replace(/"/g,'&quot;')}"`:''}>${e.rework||0}${e.rwReason?' 💬':''}</td>
+    <td style="color:${e.downtime>0?"var(--red)":"var(--text2)"}" ${e.dtReason?`title="سبب Down Time: ${e.dtReason.replace(/"/g,'&quot;')}"`:''}>${e.downtime||0}${e.dtReason?' 💬':''}</td>
     <td>${e.sample||0}</td><td>${e.opu||3}</td>
-    <td style="color:${e.defA>0?"var(--red)":"var(--text2)"}"><strong>${e.defA||0}</strong></td>
-    <td style="color:${e.defB>0?"var(--orange)":"var(--text2)"}">${e.defB||0}</td>
-    <td style="color:${e.defC>0?"var(--honey)":"var(--text2)"}">${e.defC||0}</td>
-    <td style="color:${e.defD>0?"var(--blue)":"var(--text2)"}">${e.defD||0}</td>
+    <td style="color:${e.defA>0?"var(--red)":"var(--text2)"}" ${e.defAReason?`title="سبب عيوب A: ${e.defAReason.replace(/"/g,'&quot;')}"`:''}><strong>${e.defA||0}${e.defAReason?' 💬':''}</strong></td>
+    <td style="color:${e.defB>0?"var(--orange)":"var(--text2)"}" ${e.defBReason?`title="سبب عيوب B: ${e.defBReason.replace(/"/g,'&quot;')}"`:''}>${e.defB||0}${e.defBReason?' 💬':''}</td>
+    <td style="color:${e.defC>0?"var(--honey)":"var(--text2)"}" ${e.defCReason?`title="سبب عيوب C: ${e.defCReason.replace(/"/g,'&quot;')}"`:''}>${e.defC||0}${e.defCReason?' 💬':''}</td>
+    <td style="color:${e.defD>0?"var(--blue)":"var(--text2)"}" ${e.defDReason?`title="سبب عيوب D: ${e.defDReason.replace(/"/g,'&quot;')}"`:''}>${e.defD||0}${e.defDReason?' 💬':''}</td>
     <td style="color:${e.demerit>=5?"var(--purple)":e.demerit>=3?"var(--red)":e.demerit>=1?"var(--orange)":"var(--green)"}">${f(e.demerit,3)}</td>
     <td>${badge(e.qualityGrade)}</td>
     <td style="color:var(--text2);font-size:10px">${n0(e.totalOpp)}</td>
@@ -1640,6 +1644,7 @@ function openAddModal(){
   buildDefectPicker(null);
   setV('f_opReason',''); setV('f_dtReason','');
   toggleOPReasonRow(); toggleDTReasonRow();
+  const impBox=document.getElementById('importedReasonsBox'); if(impBox) impBox.style.display='none';
   document.getElementById('entryModal').classList.add('open');
 }
 function editEntry(i){
@@ -1658,8 +1663,32 @@ function editEntry(i){
   buildDefectPicker(e.defectDetails||null);
   setV('f_opReason', e.opReason||''); setV('f_dtReason', e.dtReason||'');
   toggleOPReasonRow(); toggleDTReasonRow();
+  renderImportedReasonsBox(e);
   calcForm();
   document.getElementById('entryModal').classList.add('open');
+}
+// Shows the read-only "imported reasons" box with root-cause text pulled
+// from Excel cell comments (opReason/rwReason/dtReason/defAReason.._DReason)
+// when the entry came from importing the official REPORT workbook. Purely
+// additive/informational — does not affect saving or calculations.
+function renderImportedReasonsBox(e){
+  const box=document.getElementById('importedReasonsBox');
+  const list=document.getElementById('importedReasonsList');
+  if(!box||!list) return;
+  const items=[
+    ['Over Process', e.opReason, 'var(--orange)'],
+    ['Rework', e.rwReason, 'var(--orange)'],
+    ['Down Time', e.dtReason, 'var(--red)'],
+    ['عيوب A', e.defAReason, 'var(--red)'],
+    ['عيوب B', e.defBReason, 'var(--orange)'],
+    ['عيوب C', e.defCReason, 'var(--honey-400)'],
+    ['عيوب D', e.defDReason, 'var(--blue)']
+  ].filter(([,val])=>val && String(val).trim());
+  if(!items.length){ box.style.display='none'; list.innerHTML=''; return; }
+  list.innerHTML=items.map(([label,val,color])=>
+    `<div><strong style="color:${color}">${label}:</strong> ${String(val).replace(/</g,'&lt;')}</div>`
+  ).join('');
+  box.style.display='';
 }
 function setV(id,v){const el=document.getElementById(id);if(el) el.value=v;}
 function getV(id){const el=document.getElementById(id);return el?el.value:'';}
@@ -1730,6 +1759,11 @@ function calcForm(){
 }
 function saveEntry(addAnother){
   const tots=getDefectTotals();
+  // Preserve root-cause text pulled from Excel cell comments on import
+  // (opReason/dtReason are already editable via their own form fields;
+  // rwReason/defAReason.._DReason have no form fields since they came from
+  // the source workbook's comments, so carry them over untouched on edit).
+  const prevReasons = editIdx>=0 ? entries[editIdx] : {};
   const entry={
     operationDate:getV('f_date'),barcode:getV('f_barcode'),product:getV('f_product'),
     category:getV('f_cat'),group:getV('f_group'),batch:getV('f_batch'),
@@ -1740,7 +1774,10 @@ function saveEntry(addAnother){
     defA:tots.a,defB:tots.b,defC:tots.c,defD:tots.d,
     defectDetails:getDefectDetails(),
     opReason:getV('f_opReason').trim(),
-    dtReason:getV('f_dtReason').trim()
+    dtReason:getV('f_dtReason').trim(),
+    rwReason:prevReasons.rwReason||'',
+    defAReason:prevReasons.defAReason||'', defBReason:prevReasons.defBReason||'',
+    defCReason:prevReasons.defCReason||'', defDReason:prevReasons.defDReason||''
   };
   if(!entry.product){alert('يرجى إدخال اسم المنتج');return;}
   if(entry.overProcess>0 && !entry.opReason){alert('يرجى كتابة سبب Over Process يدويًا لأن القيمة أكبر من صفر');return;}
@@ -1777,6 +1814,10 @@ function aggregateReasons(calc, gk) {
       e.defectDetails.filter(x=>x.type==='A'&&x.count>0).forEach(x=>{
         defA[x.name]=(defA[x.name]||0)+(+x.count||0);
       });
+    } else if (e.defAReason && (+e.defA||0) > 0) {
+      // Root cause pulled from the Excel cell comment on column O (عيوب A)
+      // when the file was imported from the official REPORT sheet.
+      defA[e.defAReason]=(defA[e.defAReason]||0)+(+e.defA||0);
     } else if (e.defA > 0) {
       defA['عيوب عالية الخطورة (A)']=(defA['عيوب عالية الخطورة (A)']||0)+(+e.defA||0);
     }
@@ -1786,6 +1827,17 @@ function aggregateReasons(calc, gk) {
   rows.forEach(e => {
     if (e.defectDetails && e.defectDetails.length) {
       e.defectDetails.filter(x=>x.count>0).forEach(x=>{ rw[x.name]=(rw[x.name]||0)+(+x.count||0); });
+    } else if (e.defAReason || e.defBReason || e.defCReason || e.defDReason) {
+      // Root causes pulled from Excel comments on columns O/P/Q/R (A/B/C/D)
+      // when the file was imported from the official REPORT sheet.
+      [['defAReason','defA'],['defBReason','defB'],['defCReason','defC'],['defDReason','defD']].forEach(([rk,ck])=>{
+        const reason=e[rk], cnt=+e[ck]||0;
+        if(reason && cnt>0) rw[reason]=(rw[reason]||0)+cnt;
+      });
+      // any leftover rework not explained by a defect-column comment
+      const explained=(e.defAReason?(+e.defA||0):0)+(e.defBReason?(+e.defB||0):0)+(e.defCReason?(+e.defC||0):0)+(e.defDReason?(+e.defD||0):0);
+      const leftover=(+e.rework||0)-explained;
+      if(leftover>0) rw['غير محدد']=(rw['غير محدد']||0)+leftover;
     } else if ((+e.rework||0) > 0) {
       rw['غير محدد']=(rw['غير محدد']||0)+(+e.rework||0);
     }
@@ -3249,6 +3301,19 @@ function isOfficialReportWorkbook(wb){
 // (the row containing "Operation date" in the first column), data rows
 // follow immediately (skipping the single aggregate/"first" row right
 // after the header, which the original workbook uses for column notes).
+// Reads the Excel cell *comment* (not the value) at a given 0-based row/col
+// position on a sheet. In the official REPORT workbook, engineers write the
+// error/over-process/down-time COUNT in the cell itself and the ROOT CAUSE
+// as a comment attached to that same cell (see header note in row 2:
+// "كتابة العدد فى الخلية ووضع السبب فى comment"). SheetJS exposes comments
+// on cell.c (an array of {t: text, a: author}).
+function getCellComment(sheet, r, c){
+  const addr=XLSX.utils.encode_cell({r,c});
+  const cell=sheet[addr];
+  if(!cell || !cell.c || !cell.c.length) return '';
+  return cell.c.map(cm=>String(cm.t||'').trim()).filter(Boolean).join(' / ')
+    .replace(/^IPC HQ:\s*/i,'').replace(/\n+/g,' ').trim();
+}
 function parseOfficialReportSheet(sheet){
   const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true});
   let headerRow=-1;
@@ -3289,6 +3354,21 @@ function parseOfficialReportSheet(sheet){
         warnings.push(`الصنف "${product}" (تشغيلة ${String(row[idx.batch]||'').trim()}): تاريخ التشغيل ${opDate} يختلف كثيرًا عن تاريخ الإنتاج ${prodDate} — يُرجى مراجعة الملف الأصلى`);
       }
     }
+    // ROOT CAUSE FROM CELL COMMENTS (purely additive):
+    // The engineer writes the defect/OverProcess/RW/DownTime count directly
+    // in the cell and the reason as an Excel *comment* on the same cell.
+    // Pull those comments here so the reason travels with the imported
+    // entry into opReason/dtReason/rwReason/defAReason.._DReason, which the
+    // existing "ROOT CAUSE AGGREGATION" section (aggregateReasons) and the
+    // entry edit modal already know how to display — no other function
+    // needs to change to consume this.
+    const opReason=getCellComment(sheet,r,idx.overProcess);
+    const rwReason=getCellComment(sheet,r,idx.rework);
+    const dtReason=getCellComment(sheet,r,idx.downtime);
+    const defAReason=getCellComment(sheet,r,defColsStart);
+    const defBReason=getCellComment(sheet,r,defColsStart+1);
+    const defCReason=getCellComment(sheet,r,defColsStart+2);
+    const defDReason=getCellComment(sheet,r,defColsStart+3);
     out.push({
       operationDate:opDate,
       barcode:String(row[idx.barcode]||'').trim(),
@@ -3305,7 +3385,9 @@ function parseOfficialReportSheet(sheet){
       sample:+row[idx.sample]||0,
       opu:3,
       defA, defB, defC, defD,
-      sampleNote:''
+      sampleNote:'',
+      opReason, rwReason, dtReason,
+      defAReason, defBReason, defCReason, defDReason
     });
   }
   return {entries:out,warnings};
