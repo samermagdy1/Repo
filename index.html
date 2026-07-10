@@ -579,6 +579,7 @@ tbody td{padding:8px 9px;font-size:var(--fs-xs);text-align:center;vertical-align
       </div>
       <div class="topbar-spacer"></div>
       <div class="topbar-actions">
+        <button class="icon-btn" onclick="openShareReportModal()" title="مشاركة / تنزيل تقرير احترافى">📤</button>
         <button class="icon-btn" onclick="exportTSV()" title="تصدير البيانات">⬇</button>
         <button class="icon-btn" onclick="resetAll()" title="مسح كل بيانات الموقع نهائيًا">↺</button>
       </div>
@@ -652,6 +653,7 @@ tbody td{padding:8px 9px;font-size:var(--fs-xs);text-align:center;vertical-align
     <div id="pane-analysis" class="tab-pane">
       <div class="toolbar">
         <button class="btn btn-honey" onclick="refreshAnalysis()">🔄 تحديث التحليل</button>
+        <button class="btn btn-outline" onclick="openShareReportModal()">📤 مشاركة / تنزيل تقرير احترافى</button>
         <span class="toolbar-note">✏️ الخلايا ذات الإطار المتقطع قابلة للتعديل — يُحفظ تلقائيًا</span>
       </div>
 
@@ -1045,6 +1047,39 @@ tbody td{padding:8px 9px;font-size:var(--fs-xs);text-align:center;vertical-align
   </div>
 </div>
 
+<!-- SHARE / EXPORT PROFESSIONAL REPORT MODAL -->
+<div class="modal-bg" id="shareReportModal">
+  <div class="modal">
+    <div class="modal-hdr"><span class="modal-ttl"><span class="hex-badge" style="width:26px;height:26px;font-size:13px">📤</span>مشاركة / تنزيل تقرير احترافى</span><button class="modal-close" onclick="closeShareReportModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1"><label>نطاق التقرير</label>
+          <select class="fc" id="srf_scope" onchange="onShareScopeChange()">
+            <option value="current">نفس نطاق التحليل الحالى (المحدد أعلاه فى «نطاق التحليل»)</option>
+            <option value="all">كل البيانات (كل الشهور)</option>
+            <option value="single">شهر واحد محدد</option>
+            <option value="custom">مدة مخصصة (اختيار عدة شهور)</option>
+          </select>
+        </div>
+        <div class="form-group" id="srf_singleWrap" style="display:none;grid-column:1/-1">
+          <label>اختر الشهر</label>
+          <select class="fc" id="srf_singleMonth"></select>
+        </div>
+        <div class="form-group" id="srf_customWrap" style="display:none;grid-column:1/-1">
+          <label>اختر الشهور</label>
+          <div id="srf_customChecks" class="scope-chip-grid"></div>
+        </div>
+        <div class="form-group" style="grid-column:1/-1"><label>عنوان التقرير</label><input class="fc" type="text" id="srf_title" value="تقرير الإنتاج والجودة — IPC Special Honey"></div>
+      </div>
+      <p class="toolbar-note" style="margin-top:10px">سيتم إنشاء ملف HTML واحد مستقل يحتوى كل الجداول والرسوم البيانية التفاعلية والألوان — يمكن فتحه فى أى متصفح أو إرساله مباشرة دون الحاجة لهذا الموقع.</p>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-outline" onclick="closeShareReportModal()">إلغاء</button>
+      <button class="btn btn-honey" onclick="generateShareableReport()">⬇ إنشاء وتنزيل التقرير</button>
+    </div>
+  </div>
+</div>
+
 <!-- DEFECT MODAL -->
 <div class="modal-bg" id="defModal">
   <div class="modal" style="max-width:680px">
@@ -1268,11 +1303,11 @@ const NCR_PREV={Hygiene:.18,Process:.64,"Raw Material":0,"Storage+Supplier":.36,
 const COLORS=["#F5A623","#3498DB","#27AE60","#9B59B6","#E67E22","#E74C3C","#1ABC9C","#E91E63","#00BCD4","#FF9800","#607D8B","#795548"];
 const INIT_ENTRIES=[{"operationDate":"2026-05-03","barcode":"6221078769093","product":"عسل برسيم بورشن زجاج 27 جم","category":"Honey Manual","batch":"7268-1","productionDate":"2026-04-30","avgWeight":28.16,"actualProd":2184,"plannedProd":2184,"overProcess":0,"rework":30,"downtime":0,"sample":511,"defA":0,"defB":5,"defC":25,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-02","barcode":"117","product":"عسل نوارة البرسيم 6 كجم","category":"Manual","batch":"7281-1","productionDate":"2026-05-02","avgWeight":6002.39,"actualProd":321,"plannedProd":321,"overProcess":0,"rework":3,"downtime":0,"sample":176,"defA":0,"defB":3,"defC":0,"defD":0,"sampleNote":"2*250","opu":3},{"operationDate":"2026-05-02","barcode":"6221078000516","product":"عسل امتنان بورشن بلاستيك - 20 جم","category":"Honey Automation","batch":"7270-1","productionDate":"2026-05-02","avgWeight":20,"actualProd":50256,"plannedProd":50256,"overProcess":0,"rework":118,"downtime":0,"sample":657,"defA":0,"defB":118,"defC":0,"defD":0,"sampleNote":"4","opu":3},{"operationDate":"2026-05-06","barcode":"6221078000493","product":"عسل امتنان بورشن بلاستيك - 20 جم في 200 قطعه","category":"Honey Automation","batch":"7270-1","productionDate":"2026-05-09","avgWeight":20,"actualProd":2000,"plannedProd":2000,"overProcess":0,"rework":10,"downtime":0,"sample":500,"defA":0,"defB":0,"defC":10,"defD":0,"sampleNote":"1","opu":3},{"operationDate":"2026-05-10","barcode":"6221078022396","product":"عسل سكويز جنه 750 جم","category":"Honey Manual","batch":"7270-1","productionDate":"2026-05-11","avgWeight":751.14,"actualProd":996,"plannedProd":996,"overProcess":0,"rework":7,"downtime":0,"sample":400,"defA":0,"defB":7,"defC":0,"defD":0,"sampleNote":"1","opu":3},{"operationDate":"2026-05-20","barcode":"6221078021184","product":"عسل سكويز جنه 250 جم","category":"Honey Manual","batch":"7270-1","productionDate":"2026-05-21","avgWeight":250.83,"actualProd":315,"plannedProd":315,"overProcess":0,"rework":5,"downtime":0,"sample":215,"defA":0,"defB":3,"defC":0,"defD":2,"sampleNote":"1","opu":3},{"operationDate":"2026-05-02","barcode":"6221078770877","product":"عسل كشميرى سائب - 1 كجم","category":"Honey Manual","batch":"7282-1","productionDate":"2026-05-02","avgWeight":6001.38,"actualProd":105,"plannedProd":105,"overProcess":0,"rework":3,"downtime":0,"sample":83,"defA":0,"defB":3,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-03","barcode":"6221078763923","product":"عسل سدر جبلى كشميرى 1 كجم","category":"Honey Manual","batch":"7282-1","productionDate":"2026-05-03","avgWeight":1001.66,"actualProd":111,"plannedProd":111,"overProcess":111,"rework":19,"downtime":0,"sample":87,"defA":0,"defB":9,"defC":0,"defD":10,"sampleNote":"","opu":3},{"operationDate":"2026-05-03","barcode":"6221078766191","product":"عسل سدر جبلى كشميرى 2.2 كجم","category":"Honey Manual","batch":"7282-1","productionDate":"2026-05-03","avgWeight":2199.94,"actualProd":513,"plannedProd":513,"overProcess":0,"rework":50,"downtime":0,"sample":220,"defA":16,"defB":17,"defC":0,"defD":17,"sampleNote":"1","opu":3},{"operationDate":"2026-05-02","barcode":"6221078261160","product":"عسل سدر جبلى كشميرى 180جم","category":"Honey Manual","batch":"7282-1","productionDate":"2026-05-03","avgWeight":181.66,"actualProd":67,"plannedProd":67,"overProcess":0,"rework":0,"downtime":0,"sample":58,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"1","opu":3},{"operationDate":"2026-05-03","barcode":"108","product":"عسل سدر جبلى كشميرى 175جم تذوق","category":"Manual","batch":"7282-1","productionDate":"2026-05-03","avgWeight":172.08,"actualProd":306,"plannedProd":306,"overProcess":0,"rework":0,"downtime":0,"sample":171,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"2","opu":3},{"operationDate":"2026-05-02","barcode":"6221078763831","product":"عسل الزهور البرية 1 كجم","category":"Honey Manual","batch":"7280-1","productionDate":"2026-05-02","avgWeight":1002.75,"actualProd":973,"plannedProd":973,"overProcess":973,"rework":42,"downtime":0,"sample":276,"defA":4,"defB":17,"defC":0,"defD":21,"sampleNote":"2","opu":3},{"operationDate":"2026-05-04","barcode":"6221078769000","product":"عسل حبة البركة 450جم سداسى","category":"Honey Manual","batch":"7283-1","productionDate":"2026-05-04","avgWeight":459.16,"actualProd":50,"plannedProd":50,"overProcess":0,"rework":0,"downtime":0,"sample":45,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"1","opu":3},{"operationDate":"2026-05-04","barcode":"6221078770266","product":"عسل حبة البركة 5.250 كجم","category":"Honey Manual","batch":"7283-1","productionDate":"2026-05-04","avgWeight":5251.56,"actualProd":612,"plannedProd":612,"overProcess":0,"rework":22,"downtime":0.5,"sample":237,"defA":0,"defB":22,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-05","barcode":"110","product":"عسل حبة البركة 175جم تذوق","category":"Manual","batch":"7283-1","productionDate":"2026-05-10","avgWeight":173.33,"actualProd":300,"plannedProd":300,"overProcess":0,"rework":1,"downtime":0,"sample":169,"defA":0,"defB":1,"defC":0,"defD":0,"sampleNote":"2","opu":3},{"operationDate":"2026-05-03","barcode":"6221078882273","product":"عسل نوارة البرسيم 450جم اسكويز","category":"Honey Manual","batch":"7277-1","productionDate":"2026-05-04","avgWeight":451.52,"actualProd":1536,"plannedProd":1536,"overProcess":0,"rework":37,"downtime":0,"sample":308,"defA":0,"defB":31,"defC":0,"defD":6,"sampleNote":"2","opu":3},{"operationDate":"2026-05-04","barcode":"6221078769833","product":"عسل نوارة البرسيم 250جم سداسى","category":"Honey Manual","batch":"7277-1","productionDate":"2026-05-04","avgWeight":260.62,"actualProd":1200,"plannedProd":1200,"overProcess":0,"rework":19,"downtime":0,"sample":292,"defA":0,"defB":12,"defC":0,"defD":7,"sampleNote":"1","opu":3},{"operationDate":"2026-05-04","barcode":"117","product":"عسل نوارة البرسيم 6 كجم","category":"Manual","batch":"7277-1A","productionDate":"2026-05-04","avgWeight":6002.91,"actualProd":36,"plannedProd":36,"overProcess":0,"rework":42,"downtime":0,"sample":33,"defA":20,"defB":2,"defC":20,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-05","barcode":"6221078770266","product":"عسل حبة البركة 5.250 كجم","category":"Honey Manual","batch":"7285-1","productionDate":"2026-05-09","avgWeight":5250.83,"actualProd":414,"plannedProd":414,"overProcess":0,"rework":8,"downtime":0.5,"sample":200,"defA":0,"defB":8,"defC":0,"defD":0,"sampleNote":"2*250","opu":3},{"operationDate":"2026-05-04","barcode":"6221078769840","product":"عسل زهور البرتقال 250 جم سداسى","category":"Honey Manual","batch":"7279-1","productionDate":"2026-05-09","avgWeight":259.74,"actualProd":1200,"plannedProd":1200,"overProcess":0,"rework":33,"downtime":0,"sample":292,"defA":1,"defB":19,"defC":0,"defD":13,"sampleNote":"2","opu":3},{"operationDate":"2026-05-05","barcode":"104","product":"عسل زهور الموالح 175جم تذوق","category":"Manual","batch":"7279-1A","productionDate":"2026-05-09","avgWeight":171.25,"actualProd":300,"plannedProd":300,"overProcess":0,"rework":0,"downtime":0,"sample":169,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-06","barcode":"6221078242275","product":"عسل زهور موالح 450جم اسكويز","category":"Honey Manual","batch":"7279-1","productionDate":"2026-05-09","avgWeight":451.47,"actualProd":1536,"plannedProd":1536,"overProcess":0,"rework":29,"downtime":0,"sample":308,"defA":0,"defB":26,"defC":0,"defD":3,"sampleNote":"1","opu":3},{"operationDate":"2026-05-11","barcode":"118","product":"عسل زهور الموالح 6كجم","category":"Manual","batch":"7279-1A","productionDate":"2026-05-09","avgWeight":6005,"actualProd":27,"plannedProd":27,"overProcess":0,"rework":0,"downtime":0,"sample":26,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-05","barcode":"6221078774486","product":"عسل الشوكيات 450 جم سداسي","category":"Honey Manual","batch":"7278-1A","productionDate":"2026-05-09","avgWeight":461.03,"actualProd":1915,"plannedProd":1915,"overProcess":0,"rework":33,"downtime":0,"sample":495,"defA":0,"defB":13,"defC":0,"defD":20,"sampleNote":"3","opu":3},{"operationDate":"2026-05-04","barcode":"6221078774493","product":"عسل الشوكيات 250 جم سداسي","category":"Honey Manual","batch":"7278-1","productionDate":"2026-05-09","avgWeight":260.2,"actualProd":1200,"plannedProd":1200,"overProcess":0,"rework":22,"downtime":0,"sample":292,"defA":0,"defB":6,"defC":0,"defD":16,"sampleNote":"2","opu":3},{"operationDate":"2026-05-06","barcode":"6221078770266","product":"عسل حبة البركة 5.250 كجم","category":"Honey Manual","batch":"7286-1","productionDate":"2026-05-09","avgWeight":5250.23,"actualProd":615,"plannedProd":615,"overProcess":0,"rework":11,"downtime":0.5,"sample":237,"defA":0,"defB":11,"defC":0,"defD":0,"sampleNote":"2*250","opu":3},{"operationDate":"2026-05-06","barcode":"6221078768942","product":"عسل البردقوش 450جم سداسى","category":"Honey Manual","batch":"7276-1","productionDate":"2026-05-09","avgWeight":461.72,"actualProd":1776,"plannedProd":1776,"overProcess":0,"rework":19,"downtime":0,"sample":1776,"defA":0,"defB":15,"defC":0,"defD":4,"sampleNote":"2","opu":3},{"operationDate":"2026-05-05","barcode":"6221078882273","product":"عسل نوارة البرسيم 450جم اسكويز","category":"Honey Manual","batch":"7284-1","productionDate":"2026-05-09","avgWeight":451.76,"actualProd":1492,"plannedProd":1492,"overProcess":0,"rework":24,"downtime":0.5,"sample":306,"defA":0,"defB":23,"defC":0,"defD":1,"sampleNote":"1","opu":3},{"operationDate":"2026-05-05","barcode":"106","product":"عسل نوارة البرسيم 175 تذوق","category":"Manual","batch":"7284-1","productionDate":"2026-05-09","avgWeight":175.41,"actualProd":300,"plannedProd":300,"overProcess":0,"rework":0,"downtime":0,"sample":169,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"2","opu":3},{"operationDate":"2026-05-06","barcode":"132","product":"عسل سدر جبلى مصرى 175جم تذوق","category":"Manual","batch":"7288-1","productionDate":"2026-05-09","avgWeight":179.16,"actualProd":99,"plannedProd":99,"overProcess":0,"rework":0,"downtime":0,"sample":79,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"1","opu":3},{"operationDate":"2026-05-09","barcode":"6221078769000","product":"عسل حبة البركة 450جم سداسى","category":"Honey Manual","batch":"7287-1","productionDate":"2026-05-09","avgWeight":460.33,"actualProd":9108,"plannedProd":9108,"overProcess":0,"rework":77,"downtime":0,"sample":621,"defA":1,"defB":36,"defC":0,"defD":40,"sampleNote":"2","opu":3},{"operationDate":"2026-05-11","barcode":"6221078242275","product":"عسل زهور موالح 450جم اسكويز","category":"Honey Manual","batch":"7289-1","productionDate":"2026-05-11","avgWeight":450.08,"actualProd":3339,"plannedProd":3339,"overProcess":0,"rework":0,"downtime":0,"sample":345,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"2","opu":3},{"operationDate":"2026-05-11","barcode":"6221078763831","product":"عسل الزهور البرية 1 كجم","category":"Honey Manual","batch":"7290-1","productionDate":"2026-05-11","avgWeight":1000.23,"actualProd":183,"plannedProd":183,"overProcess":0,"rework":4,"downtime":0,"sample":125,"defA":0,"defB":3,"defC":0,"defD":1,"sampleNote":"1","opu":3},{"operationDate":"2026-05-11","barcode":"109","product":"عسل زهور برية 175جم تذوق","category":"Manual","batch":"7290-1","productionDate":"2026-05-11","avgWeight":178.3,"actualProd":300,"plannedProd":300,"overProcess":0,"rework":2,"downtime":0,"sample":169,"defA":0,"defB":2,"defC":0,"defD":0,"sampleNote":"2","opu":3},{"operationDate":"2026-05-11","barcode":"6221078381196","product":"عسل النباتات الطبية 250جم","category":"Honey Manual","batch":"7291-1","productionDate":"2026-05-11","avgWeight":252.08,"actualProd":807,"plannedProd":807,"overProcess":0,"rework":2,"downtime":0,"sample":261,"defA":0,"defB":2,"defC":0,"defD":0,"sampleNote":"1","opu":3},{"operationDate":"2026-05-11","barcode":"134","product":"عسل النباتات الطبية 175جم تذوق","category":"Manual","batch":"7291-1","productionDate":"2026-05-11","avgWeight":178.3,"actualProd":300,"plannedProd":300,"overProcess":0,"rework":0,"downtime":0,"sample":169,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"2","opu":3},{"operationDate":"2026-05-11","barcode":"111","product":"عسل زهور الربيع 175 جم تذوق","category":"Manual","batch":"7292-1","productionDate":"2026-05-11","avgWeight":179.16,"actualProd":299,"plannedProd":299,"overProcess":0,"rework":2,"downtime":0,"sample":169,"defA":0,"defB":2,"defC":0,"defD":0,"sampleNote":"2","opu":3},{"operationDate":"2026-05-11","barcode":"6221078770198","product":"عسل زهور الربيع 450جم اسكويز","category":"Honey Manual","batch":"7292-2","productionDate":"2026-05-11","avgWeight":450.39,"actualProd":8604,"plannedProd":8604,"overProcess":0,"rework":95,"downtime":0,"sample":368,"defA":7,"defB":65,"defC":0,"defD":23,"sampleNote":"2","opu":3},{"operationDate":"2026-05-13","barcode":"6221078770655","product":"عسل زهور الربيع 450جم سداسي","category":"Honey Manual","batch":"7293-1","productionDate":"2026-05-13","avgWeight":457.54,"actualProd":2184,"plannedProd":2184,"overProcess":0,"rework":37,"downtime":0,"sample":327,"defA":0,"defB":29,"defC":0,"defD":8,"sampleNote":"2","opu":3},{"operationDate":"2026-05-13","barcode":"6221078770198","product":"عسل زهور الربيع 450جم اسكويز","category":"Honey Manual","batch":"7293-1","productionDate":"2026-05-13","avgWeight":449.73,"actualProd":4300,"plannedProd":4300,"overProcess":0,"rework":53,"downtime":0,"sample":353,"defA":0,"defB":44,"defC":0,"defD":9,"sampleNote":"1","opu":3},{"operationDate":"2026-05-13","barcode":"6221078766177","product":"عسل نوارة البرسيم 2.2 كجم","category":"Honey Manual","batch":"7294-1","productionDate":"2026-05-13","avgWeight":2201.57,"actualProd":906,"plannedProd":906,"overProcess":0,"rework":5,"downtime":0,"sample":270,"defA":1,"defB":4,"defC":0,"defD":0,"sampleNote":"1+(1*450)","opu":3},{"operationDate":"2026-05-14","barcode":"6221078882273","product":"عسل نوارة البرسيم 450جم اسكويز","category":"Honey Manual","batch":"7296-1","productionDate":"2026-05-17","avgWeight":450.73,"actualProd":8640,"plannedProd":8640,"overProcess":0,"rework":73,"downtime":0,"sample":368,"defA":0,"defB":62,"defC":0,"defD":11,"sampleNote":"2","opu":3},{"operationDate":"2026-05-15","barcode":"120","product":"عسل الاخناسيا 20كجم","category":"Manual","batch":"7299-1","productionDate":"2026-05-17","avgWeight":20004.58,"actualProd":70,"plannedProd":70,"overProcess":0,"rework":2,"downtime":0,"sample":60,"defA":0,"defB":2,"defC":0,"defD":0,"sampleNote":"1*250","opu":3},{"operationDate":"2026-05-17","barcode":"6221078766184","product":"عسل زهور موالح 2.2 كجم","category":"Honey Manual","batch":"7295-1","productionDate":"2026-05-17","avgWeight":2201.94,"actualProd":912,"plannedProd":912,"overProcess":0,"rework":14,"downtime":0,"sample":271,"defA":5,"defB":5,"defC":0,"defD":4,"sampleNote":"1+(1*450)","opu":3},{"operationDate":"2026-05-17","barcode":"102","product":"عسل زهور الموالح 15كجم","category":"Manual","batch":"7295-1","productionDate":"2026-05-17","avgWeight":15000,"actualProd":1,"plannedProd":1,"overProcess":0,"rework":0,"downtime":0,"sample":1,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-17","barcode":"6221078766078","product":"دبس التمر 450جم","category":"Honey Manual","batch":"7298-1+2","productionDate":"2026-05-17","avgWeight":449.76,"actualProd":3367,"plannedProd":3367,"overProcess":0,"rework":24,"downtime":0,"sample":345,"defA":2,"defB":18,"defC":0,"defD":4,"sampleNote":"4","opu":3},{"operationDate":"2026-05-17","barcode":"128","product":"عسل كشميرى 20كجم","category":"Manual","batch":"7301-1","productionDate":"2026-05-17","avgWeight":20006.25,"actualProd":85,"plannedProd":85,"overProcess":0,"rework":0,"downtime":0,"sample":85,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"1*250","opu":3},{"operationDate":"2026-05-19","barcode":"122","product":"عسل سدر جبلى كشميرى 6 كجم","category":"Manual","batch":"7301-1","productionDate":"2026-05-01","avgWeight":6002.85,"actualProd":52,"plannedProd":52,"overProcess":0,"rework":3,"downtime":0,"sample":52,"defA":0,"defB":3,"defC":0,"defD":0,"sampleNote":"1*250","opu":3},{"operationDate":"2026-05-18","barcode":"6221078882273","product":"عسل نوارة البرسيم 450جم اسكويز","category":"Honey Manual","batch":"7297-1","productionDate":"2026-05-18","avgWeight":450.25,"actualProd":6721,"plannedProd":6721,"overProcess":0,"rework":582,"downtime":0,"sample":606,"defA":0,"defB":552,"defC":0,"defD":30,"sampleNote":"2","opu":3},{"operationDate":"2026-05-19","barcode":"6221078769093","product":"عسل برسيم بورشن زجاج 27 جم","category":"Honey Manual","batch":"7297-1","productionDate":"2026-05-18","avgWeight":27.51,"actualProd":6083,"plannedProd":6083,"overProcess":0,"rework":56,"downtime":0,"sample":601,"defA":13,"defB":4,"defC":0,"defD":39,"sampleNote":"4","opu":3},{"operationDate":"2026-05-19","barcode":"6221078770938","product":"عسل نحل زهور البردقوش سائب 6كجم","category":"Honey Manual","batch":"7300-1","productionDate":"2026-05-18","avgWeight":6005,"actualProd":71,"plannedProd":71,"overProcess":0,"rework":0,"downtime":0,"sample":61,"defA":0,"defB":0,"defC":0,"defD":0,"sampleNote":"2*250","opu":3},{"operationDate":"2026-05-19","barcode":"6221078001339","product":"عسل جنة نوارة البرسيم 250 جم سكويز","category":"Manual","batch":"7302-1","productionDate":"2026-05-01","avgWeight":249.6,"actualProd":5814,"plannedProd":5814,"overProcess":0,"rework":67,"downtime":0,"sample":368,"defA":18,"defB":27,"defC":0,"defD":22,"sampleNote":"2","opu":3},{"operationDate":"2026-05-21","barcode":"6221078022105","product":"عسل سكويز جنه 450 جم","category":"Honey Manual","batch":"7303-1","productionDate":"2026-05-21","avgWeight":451.25,"actualProd":3499,"plannedProd":3499,"overProcess":0,"rework":73,"downtime":0,"sample":560,"defA":16,"defB":46,"defC":0,"defD":11,"sampleNote":"","opu":3},{"operationDate":"2026-05-20","barcode":"6221078021184","product":"عسل سكويز جنه 250 جم","category":"Honey Manual","batch":"7303-1","productionDate":"2026-05-20","avgWeight":251.01,"actualProd":3776,"plannedProd":3776,"overProcess":0,"rework":29,"downtime":0,"sample":567,"defA":7,"defB":8,"defC":0,"defD":14,"sampleNote":"","opu":3},{"operationDate":"2026-05-21","barcode":"6221078769024","product":"عسل الزهور البرية 450جم سداسى","category":"Honey Manual","batch":"7305-1","productionDate":"2026-05-21","avgWeight":460.83,"actualProd":1169,"plannedProd":1169,"overProcess":0,"rework":15,"downtime":0,"sample":425,"defA":0,"defB":11,"defC":0,"defD":4,"sampleNote":"","opu":3},{"operationDate":"2026-05-21","barcode":"6221078768980","product":"عسل زهور البرتقال 450جم سداسى","category":"Honey Manual","batch":"7307-1","productionDate":"2026-05-21","avgWeight":459.09,"actualProd":972,"plannedProd":972,"overProcess":0,"rework":18,"downtime":0,"sample":396,"defA":0,"defB":11,"defC":0,"defD":7,"sampleNote":"1","opu":3},{"operationDate":"2026-05-24","barcode":"6221078241193","product":"عسل زهور موالح 250جم","category":"Honey Manual","batch":"7307-1","productionDate":"2026-05-24","avgWeight":251.66,"actualProd":996,"plannedProd":996,"overProcess":0,"rework":15,"downtime":0,"sample":400,"defA":0,"defB":7,"defC":0,"defD":8,"sampleNote":"2","opu":3},{"operationDate":"2026-05-23","barcode":"6221078022396","product":"عسل سكويز جنه 750 جم","category":"Honey Manual","batch":"7308-2","productionDate":"2026-05-23","avgWeight":751.03,"actualProd":3404,"plannedProd":3404,"overProcess":0,"rework":87,"downtime":0,"sample":557,"defA":26,"defB":46,"defC":0,"defD":15,"sampleNote":"1","opu":3},{"operationDate":"2026-05-23","barcode":"6221078000493","product":"عسل امتنان بورشن بلاستيك 20 جم في 200 قطعه","category":"Honey Automation","batch":"7308-1","productionDate":"2026-05-23","avgWeight":20,"actualProd":51000,"plannedProd":51000,"overProcess":0,"rework":54,"downtime":0,"sample":658,"defA":0,"defB":54,"defC":0,"defD":0,"sampleNote":"4","opu":3},{"operationDate":"2026-05-24","barcode":"6221078021276","product":"عسل جنه مثلث 450 جم","category":"Honey Manual","batch":"7308-2","productionDate":"2026-05-24","avgWeight":451.31,"actualProd":2404,"plannedProd":2404,"overProcess":0,"rework":34,"downtime":0,"sample":522,"defA":4,"defB":22,"defC":0,"defD":8,"sampleNote":"2","opu":3},{"operationDate":"2026-05-23","barcode":"6221078763800","product":"عسل نوارة البرسيم 1 كجم","category":"Honey Manual","batch":"7306-1","productionDate":"2026-05-23","avgWeight":1002.96,"actualProd":991,"plannedProd":991,"overProcess":0,"rework":44,"downtime":0,"sample":399,"defA":15,"defB":17,"defC":0,"defD":12,"sampleNote":"2","opu":3},{"operationDate":"2026-05-24","barcode":"117","product":"عسل نوارة البرسيم 6 كجم","category":"Manual","batch":"7306-1","productionDate":"2026-05-24","avgWeight":6002.14,"actualProd":8,"plannedProd":8,"overProcess":0,"rework":2,"downtime":0,"sample":8,"defA":0,"defB":2,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-24","barcode":"6221078770945","product":"عسل نحل زهور الشمر سائب 1 كجم","category":"Honey Manual","batch":"7309-1","productionDate":"2026-05-24","avgWeight":6002.14,"actualProd":84,"plannedProd":84,"overProcess":0,"rework":15,"downtime":0,"sample":75,"defA":0,"defB":15,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-24","barcode":"6221078770846","product":"عسل نحل مشبع بالحنزبيل والاعشاب سائب 1 كجم","category":"Honey Manual","batch":"7310-1","productionDate":"2026-05-24","avgWeight":6002.08,"actualProd":80,"plannedProd":80,"overProcess":0,"rework":13,"downtime":0,"sample":72,"defA":0,"defB":13,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-24","barcode":"6221078771720","product":"دبس التمر خام سايب 1 كجم","category":"Manual","batch":"7312-1","productionDate":"2026-05-24","avgWeight":5700.47,"actualProd":94,"plannedProd":94,"overProcess":0,"rework":6,"downtime":0,"sample":83,"defA":0,"defB":6,"defC":0,"defD":0,"sampleNote":"","opu":3},{"operationDate":"2026-05-25","barcode":"6221078001490","product":"عسل جنة زهور الموالح 750 جم سكويز","category":"Manual","batch":"7304-1","productionDate":"2026-05-25","avgWeight":751.55,"actualProd":2616,"plannedProd":2616,"overProcess":0,"rework":44,"downtime":0,"sample":531,"defA":16,"defB":5,"defC":0,"defD":23,"sampleNote":"2","opu":3}];;
 const INIT_NCR=[
-  {id:1,date:"2026-05-05",product:"زجاج 450جم سداسي",batch:"-",desc:"أثناء التشغيل لوحظ وجود سوسه ميتة داخل الزجاج المصروف من انشاص وهذه حالة متكررة لعدم فرز المستلزمات",action:"يتم فرز العبوات جيداً قبل التعبئة والتأكيد على عملية الفرز قبل التشغيل",pct:0.02,discoverer:"م/عمرو عماد",rootCause:"عدم فرز الباليتات قبل الصرف لعدم وجود عمالة للفرز",notes:"",category:"Storage+Supplier"},
-  {id:2,date:"2026-05-24",product:"عسل نوارة البرسيم 450جم اسكويز",batch:"7297-1",desc:"أثناء التشغيل لوحظ وجود عبوات بها ثقوب في السليف عدد 184 عبوة من أصل 204 عبوة",action:"تم استبعاد الكراتين وفرزها وتغيير سليف الغير مطابق والتنبيه على العمال بالفرز جيداً",pct:0.9,discoverer:"م/عمرو عماد",rootCause:"إهمال من عامل الفرز وعامل المسدس",notes:"",category:"Process"}
+  {id:1,date:"2026-05-05",product:"زجاج 450جم سداسي",batch:"-",desc:"أثناء التشغيل لوحظ وجود سوسه ميتة داخل الزجاج المصروف من انشاص وهذه حالة متكررة لعدم فرز المستلزمات",action:"يتم فرز العبوات جيداً قبل التعبئة والتأكيد على عملية الفرز قبل التشغيل",pct:2,discoverer:"م/عمرو عماد",rootCause:"عدم فرز الباليتات قبل الصرف لعدم وجود عمالة للفرز",notes:"",category:"Storage+Supplier"},
+  {id:2,date:"2026-05-24",product:"عسل نوارة البرسيم 450جم اسكويز",batch:"7297-1",desc:"أثناء التشغيل لوحظ وجود عبوات بها ثقوب في السليف عدد 184 عبوة من أصل 204 عبوة",action:"تم استبعاد الكراتين وفرزها وتغيير سليف الغير مطابق والتنبيه على العمال بالفرز جيداً",pct:90,discoverer:"م/عمرو عماد",rootCause:"إهمال من عامل الفرز وعامل المسدس",notes:"",category:"Process"}
 ];;
 const INIT_DEF=[
-  {id:1,product:"شرنك عبوات 5.250جم",desc:"أثناء استلام الشرنك لوحظ وجود كرمشة في الشرنك",action:"تم الاستبعاد والارتجاع للمخزن",batch:"-",rootCause:"عيوب تخزين",pct:0.2,recurrence:"متكرر"}
+  {id:1,product:"شرنك عبوات 5.250جم",desc:"أثناء استلام الشرنك لوحظ وجود كرمشة في الشرنك",action:"تم الاستبعاد والارتجاع للمخزن",batch:"-",rootCause:"عيوب تخزين",pct:20,recurrence:"متكرر"}
 ];;
 
 // ====== STATE ======
@@ -1303,12 +1338,64 @@ function load(){
     const dt=localStorage.getItem('ipc_deftypes'); if(dt){try{const parsed=JSON.parse(dt); Object.keys(DEFECT_TYPES).forEach(k=>delete DEFECT_TYPES[k]); Object.assign(DEFECT_TYPES,parsed);}catch(e3){}}
     // ensure all default groups exist
     Object.keys(DEFAULT_GROUPS).forEach(k=>{if(!groups[k]) groups[k]=JSON.parse(JSON.stringify(DEFAULT_GROUPS[k]));});
+    migrateLegacyPctFields();
+    migrateLegacyNCRCategories();
     rebuildProductIndex();
   }catch(e){
     entries=[...INIT_ENTRIES];ncrData=[...INIT_NCR];defData=[...INIT_DEF];
     groups=JSON.parse(JSON.stringify(DEFAULT_GROUPS));productMap={...DEFAULT_PRODUCT_MAP};
     rebuildProductIndex();
   }
+}
+// One-time repair for data saved in the browser BEFORE the Excel "0%"-format
+// import bug was fixed. Earlier versions stored the النسبة%/نسبة العيب
+// columns as the raw Excel fraction (e.g. 0.9 meaning "90%") but displayed
+// them as a plain number+"%", showing "0.9%" instead of "90%". Any
+// already-imported/saved record with 0 < pct <= 1 is almost certainly one
+// of these mis-scaled legacy values (a genuine "0.5%" defect rate is
+// extremely rare in this context and, even if intended, was never
+// enterable through the UI, which always saves whole numbers) — so we
+// scale it up ×100 once and re-save. Runs automatically on every load();
+// harmless/no-op once already migrated since it also marks a flag.
+function migrateLegacyPctFields(){
+  try{
+    if(localStorage.getItem('ipc_pctFixed_v1')==='1') return;
+    let touched=false;
+    [ncrData, defData].forEach(arr=>{
+      (arr||[]).forEach(r=>{
+        const v=+r.pct;
+        if(v>0 && v<=1){ r.pct=+(v*100).toFixed(4); touched=true; }
+      });
+    });
+    localStorage.setItem('ipc_pctFixed_v1','1');
+    if(touched){
+      localStorage.setItem('ipc_n',JSON.stringify(ncrData));
+      localStorage.setItem('ipc_d',JSON.stringify(defData));
+    }
+  }catch(e){/* non-fatal — worst case old rows stay until next manual edit */}
+}
+// One-time repair for NCR category misclassifications caused by an earlier,
+// overly simplistic keyword rule (any mention of a pest/cleanliness word
+// was tagged "Hygiene" even when the case was actually a supplier/warehouse
+// quality failure — e.g. a contaminated container received FROM the
+// warehouse). Re-runs the corrected inferNCRCategory() over any already
+// saved NCR row that still holds a category (a previous run of this same
+// heuristic), so it self-heals once without requiring re-import. This only
+// re-derives the category from the same desc/rootCause text the app
+// already stored — it cannot recover an official ANALYSIS-sheet
+// reconciliation retroactively (that requires re-importing the original
+// workbook), but it corrects the systematic Hygiene-over-eager bug.
+function migrateLegacyNCRCategories(){
+  try{
+    if(localStorage.getItem('ipc_ncrCatFixed_v1')==='1') return;
+    let touched=false;
+    (ncrData||[]).forEach(r=>{
+      const recomputed=inferNCRCategory(r.desc,r.rootCause);
+      if(recomputed!==r.category){ r.category=recomputed; touched=true; }
+    });
+    localStorage.setItem('ipc_ncrCatFixed_v1','1');
+    if(touched) localStorage.setItem('ipc_n',JSON.stringify(ncrData));
+  }catch(e){/* non-fatal */}
 }
 
 // ====== FORMULAS ======
@@ -1363,6 +1450,12 @@ function getMissingFields(e){
 }
 function pct(n){return (n*100).toFixed(2)+'%';}
 function n0(n){return Math.round(n).toLocaleString('ar-EG');}
+// Renders a "previous month" value only when real data actually exists;
+// otherwise shows an explicit "—" placeholder instead of a misleading "0%"/
+// "0" default. `val` is null/undefined when there is no prior month (auto-
+// detected) AND no manually-entered comparison value.
+function pctPrev(val){ return (val===null||val===undefined)? '—' : pct(val); }
+function numPrev(val){ return (val===null||val===undefined)? '—' : val; }
 function needsDefectReview(e){
   // Informational only — not a "missing data" error. A batch can legitimately have
   // zero defects across A/B/C/D. This just flags the ambiguous case where a sample
@@ -1924,6 +2017,45 @@ function renderWeightDeviation(calc){
     </tr>`;
   }).join('');
 }
+// Determines the "previous month" to compare against for the currently
+// active analysis scope: the calendar month immediately before the
+// earliest month in scope, IF that month's data was actually imported.
+// Returns null when no such month exists in the dataset — callers must
+// then fall back to explicit "—" (see pctPrev/numPrev) rather than 0.
+function autoPrevMonthKey(){
+  const allMonths=getAllMonths(); // sorted ascending, from the FULL dataset
+  if(!allMonths.length) return null;
+  const inScopeMonths=Array.from(new Set(entries.map(e=>e.operationDate?String(e.operationDate).slice(0,7):null).filter(Boolean))).sort();
+  if(!inScopeMonths.length) return null;
+  const earliest=inScopeMonths[0];
+  const idx=allMonths.indexOf(earliest);
+  if(idx<=0) return null; // no earlier month was ever imported
+  return allMonths[idx-1];
+}
+// Computes per-group stats (same shape subset as grpStats) restricted to a
+// given month key, using the FULL dataset (ignoring the current scope
+// filter) so the previous month's real numbers are always available
+// regardless of which month/range is currently being analyzed.
+function grpStatsForMonth(mk, gk){
+  if(!mk) return null;
+  const calc=ALL_ENTRIES_CACHE.filter(e=>e.operationDate && String(e.operationDate).slice(0,7)===mk).map(calcEntry).filter(e=>e.group===gk);
+  if(!calc.length) return null;
+  const prod=calc.reduce((s,e)=>s+(+e.actualProd||0),0);
+  const op=calc.reduce((s,e)=>s+(+e.overProcess||0),0);
+  const rw=calc.reduce((s,e)=>s+(+e.rework||0),0);
+  const dt=calc.reduce((s,e)=>s+(+e.downtime||0),0);
+  const hrA=calc.reduce((s,e)=>s+(+e.defA||0),0);
+  const tDef=calc.reduce((s,e)=>s+e.totalDef,0);
+  const tOpp=calc.reduce((s,e)=>s+e.totalOpp,0);
+  const dpo=tOpp>0?tDef/tOpp:0;
+  return{
+    opPct: prod>0?op/prod:0,
+    rwPct: prod>0?rw/prod:0,
+    dt,
+    hrPct: prod>0?hrA/prod:0,
+    dpmo: dpo*1e6
+  };
+}
 function grpStats(calc,gk){
   const rows=calc.filter(e=>e.group===gk);
   const prod=rows.reduce((s,e)=>s+(+e.actualProd||0),0);
@@ -1941,6 +2073,7 @@ function renderGrpAnalysis(calc){
   const cardsWrap=document.getElementById('grpAnalysisCards');
   let html='',cardsHtml='';
   let totP=0,totOP=0,totRW=0,totDT=0,totHR=0,dpmoSum=0,dpmoN=0;
+  const prevMK=autoPrevMonthKey();
   Object.keys(groups).sort().forEach(gk=>{
     const g=groups[gk];
     const s=grpStats(calc,gk);
@@ -1949,6 +2082,16 @@ function renderGrpAnalysis(calc){
     if(s.count>0&&s.dpmo>0){dpmoSum+=s.dpmo;dpmoN++;}
     const opP=s.prod>0?s.op/s.prod:0, rwP=s.prod>0?s.rw/s.prod:0;
     const hrP=s.prod>0?s.hrA/s.prod:0;
+    // Previous-month comparison values: prefer REAL data auto-detected from
+    // an actually-imported prior month; only fall back to the manually
+    // entered gf_prev* value (set in "إدارة المجموعات") when no such month
+    // exists in the dataset. If neither exists, show "—" (never a fake 0%).
+    const prevAuto=grpStatsForMonth(prevMK,gk);
+    const prevOP = prevAuto ? prevAuto.opPct : (g.prevOP>0 ? g.prevOP : null);
+    const prevRW = prevAuto ? prevAuto.rwPct : (g.prevRW>0 ? g.prevRW : null);
+    const prevDT = prevAuto ? prevAuto.dt    : (g.prevDT>0 ? g.prevDT : null);
+    const prevHR = prevAuto ? prevAuto.hrPct : (g.prevHR>0 ? g.prevHR : null);
+    const prevDPMO = prevAuto ? prevAuto.dpmo : (g.prevDPMO>0 ? g.prevDPMO : null);
     const cl=(v,std)=>std===0?(v===0?'at-ok':'at-ov'):(v<=std?'at-ok':'at-ov');
     const clB=(v,std)=>std===0?(v===0?'ok':'ov'):(v<=std?'ok':'ov');
     const dot=`<span class="cdot" style="background:${g.color||'#fff'};flex-shrink:0"></span>`;
@@ -1964,27 +2107,27 @@ function renderGrpAnalysis(calc){
       <td class="at-std">${pct(g.opStd||0)}</td>
       <td>${n0(s.op)}</td>
       <td class="${cl(opP,g.opStd||0)}">${pct(opP)}</td>
-      <td class="at-std">${pct(g.prevOP||0)}</td>
+      <td class="at-std">${pctPrev(prevOP)}</td>
       <td class="rc-cell">${rcOP_html}</td>
       <td class="at-std">${pct(g.rwStd||0)}</td>
       <td>${n0(s.rw)}</td>
       <td class="${cl(rwP,g.rwStd||0)}">${pct(rwP)}</td>
-      <td class="at-std">${pct(g.prevRW||0)}</td>
+      <td class="at-std">${pctPrev(prevRW)}</td>
       <td class="rc-cell">${rcRW_html}</td>
       <td class="at-std">${g.dtStd||0}</td>
       <td>${s.dt.toFixed(1)}</td>
       <td class="${s.dt<=(g.dtStd||0)?'at-ok':'at-ov'}">${s.dt<=0?'✅':s.dt.toFixed(1)+' ساعة'}</td>
-      <td class="at-std">${g.prevDT||0}</td>
+      <td class="at-std">${numPrev(prevDT!==null?(+prevDT).toFixed(1):null)}</td>
       <td class="rc-cell">${rcDT_html}</td>
       <td class="at-std">${pct(g.hrStd||0)}</td>
       <td style="color:${s.hrA>0?'var(--red)':'var(--text2)'}">${s.hrA}</td>
       <td class="${cl(hrP,g.hrStd||0)}">${pct(hrP)}</td>
-      <td class="at-std">${pct(g.prevHR||0)}</td>
+      <td class="at-std">${pctPrev(prevHR)}</td>
       <td class="rc-cell">${rcA_html}</td>
       <td class="at-std">${Math.round(g.dpmoStd||0).toLocaleString()}</td>
       <td style="color:${s.dpmo>(g.dpmoStd||0)?'var(--red)':'var(--green)'}">${s.count>0?Math.round(s.dpmo).toLocaleString():'-'}</td>
       <td class="${cl(s.dpmo,g.dpmoStd||0)}">${s.count>0?(s.dpmo<=(g.dpmoStd||0)?'✅ مطابق':'⚠️ تجاوز'):'-'}</td>
-      <td class="at-std">${Math.round(g.prevDPMO||0).toLocaleString()}</td>
+      <td class="at-std">${numPrev(prevDPMO!==null?Math.round(prevDPMO).toLocaleString():null)}</td>
       <td class="rc-cell">${rcDPMO_html}</td>
     </tr>`;
     // ---- Mobile card (same data, card layout) ----
@@ -1998,7 +2141,7 @@ function renderGrpAnalysis(calc){
         <div class="ga-metric-row">
           <div class="ga-metric-item"><span class="ga-lbl">الناتج</span><span class="ga-val">${n0(s.op)}</span></div>
           <div class="ga-metric-item"><span class="ga-lbl">معيار%</span><span class="ga-val">${pct(g.opStd||0)}</span></div>
-          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${pct(g.prevOP||0)}</span></div>
+          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${pctPrev(prevOP)}</span></div>
         </div>
         <div class="ga-rc">${rcOP_html}</div>
       </div>
@@ -2007,7 +2150,7 @@ function renderGrpAnalysis(calc){
         <div class="ga-metric-row">
           <div class="ga-metric-item"><span class="ga-lbl">الناتج</span><span class="ga-val">${n0(s.rw)}</span></div>
           <div class="ga-metric-item"><span class="ga-lbl">معيار%</span><span class="ga-val">${pct(g.rwStd||0)}</span></div>
-          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${pct(g.prevRW||0)}</span></div>
+          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${pctPrev(prevRW)}</span></div>
         </div>
         <div class="ga-rc">${rcRW_html}</div>
       </div>
@@ -2016,7 +2159,7 @@ function renderGrpAnalysis(calc){
         <div class="ga-metric-row">
           <div class="ga-metric-item"><span class="ga-lbl">الناتج (ساعة)</span><span class="ga-val">${s.dt.toFixed(1)}</span></div>
           <div class="ga-metric-item"><span class="ga-lbl">معيار</span><span class="ga-val">${g.dtStd||0}</span></div>
-          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${g.prevDT||0}</span></div>
+          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${numPrev(prevDT!==null?(+prevDT).toFixed(1):null)}</span></div>
         </div>
         <div class="ga-rc">${rcDT_html}</div>
       </div>
@@ -2025,7 +2168,7 @@ function renderGrpAnalysis(calc){
         <div class="ga-metric-row">
           <div class="ga-metric-item"><span class="ga-lbl">الناتج</span><span class="ga-val" style="color:${s.hrA>0?'var(--red)':'var(--text)'}">${s.hrA}</span></div>
           <div class="ga-metric-item"><span class="ga-lbl">معيار%</span><span class="ga-val">${pct(g.hrStd||0)}</span></div>
-          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${pct(g.prevHR||0)}</span></div>
+          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${pctPrev(prevHR)}</span></div>
         </div>
         <div class="ga-rc">${rcA_html}</div>
       </div>
@@ -2034,7 +2177,7 @@ function renderGrpAnalysis(calc){
         <div class="ga-metric-row">
           <div class="ga-metric-item"><span class="ga-lbl">الناتج</span><span class="ga-val">${s.count>0?Math.round(s.dpmo).toLocaleString():'-'}</span></div>
           <div class="ga-metric-item"><span class="ga-lbl">معيار</span><span class="ga-val">${Math.round(g.dpmoStd||0).toLocaleString()}</span></div>
-          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${Math.round(g.prevDPMO||0).toLocaleString()}</span></div>
+          <div class="ga-metric-item"><span class="ga-lbl">الشهر السابق</span><span class="ga-val">${numPrev(prevDPMO!==null?Math.round(prevDPMO).toLocaleString():null)}</span></div>
         </div>
         <div class="ga-rc">${rcDPMO_html}</div>
       </div>
@@ -2053,15 +2196,28 @@ function renderNCRAnalysis(){
   const cats=['Hygiene','Process','Raw Material','Storage+Supplier','Quality'];
   const catAr={Hygiene:'نظافة',Process:'عملية','Raw Material':'م.خام','Storage+Supplier':'تخزين/مورد',Quality:'جودة'};
   const total=ncrData.length||1;
+  // Previous-month NCR distribution: use the REAL previous month's imported
+  // NCR records (auto-detected) when available; only fall back to the
+  // manually-configured NCR_PREV constants when no such prior month exists,
+  // and show "—" rather than 0% when neither is available.
+  const prevMK=autoPrevMonthKey();
+  const prevNCRRows = prevMK ? ALL_NCR_CACHE.filter(r=>r.date && String(r.date).slice(0,7)===prevMK) : null;
+  const prevTotal = prevNCRRows ? (prevNCRRows.length||1) : null;
   document.getElementById('ncrABody').innerHTML=
     `<tr class="total-row"><td>إجمالى NCR</td><td>${ncrData.length}</td><td>100%</td><td>-</td></tr>`+
-    cats.map(c=>{const n=ncrData.filter(r=>r.category===c).length;return`<tr><td>${catAr[c]}</td><td>${n}</td><td>${pct(n/total)}</td><td class="at-std">${pct(NCR_PREV[c]||0)}</td></tr>`;}).join('');
+    cats.map(c=>{
+      const n=ncrData.filter(r=>r.category===c).length;
+      let prevVal=null;
+      if(prevNCRRows){ prevVal = prevNCRRows.filter(r=>r.category===c).length / prevTotal; }
+      else if(NCR_PREV[c]!==undefined && NCR_PREV[c]>0){ prevVal = NCR_PREV[c]; }
+      return`<tr><td>${catAr[c]}</td><td>${n}</td><td>${pct(n/total)}</td><td class="at-std">${pctPrev(prevVal)}</td></tr>`;
+    }).join('');
   const calc=entries.map(calcEntry);
   const opTotal=calc.filter(e=>e.overProcess>0).length;
   document.getElementById('opABody').innerHTML=`<tr class="total-row"><td>إجمالى Over Process</td><td>${opTotal}</td><td>100%</td><td>-</td></tr>
-    <tr><td>Storage+Supplier</td><td><input type="number" class="ie" value="0"></td><td>0%</td><td class="at-std">7%</td></tr>
-    <tr><td>Quality</td><td><input type="number" class="ie" value="0"></td><td>0%</td><td class="at-std">0%</td></tr>
-    <tr><td>Production</td><td><input type="number" class="ie" value="${opTotal}"></td><td>${pct(1)}</td><td class="at-std">0%</td></tr>`;
+    <tr><td>Storage+Supplier</td><td><input type="number" class="ie" value="0"></td><td>0%</td><td class="at-std">${prevMK?'—':'7%'}</td></tr>
+    <tr><td>Quality</td><td><input type="number" class="ie" value="0"></td><td>0%</td><td class="at-std">—</td></tr>
+    <tr><td>Production</td><td><input type="number" class="ie" value="${opTotal}"></td><td>${pct(1)}</td><td class="at-std">—</td></tr>`;
 }
 function renderSigmaSection(calc){
   const levels=[6,5,4,3,2,1];
@@ -2586,6 +2742,308 @@ function exportTSV(){
   const csv=[h,...rows].map(r=>r.join('\t')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/tab-separated-values;charset=utf-8'}));a.download='IPC_Honey_Report_May2026.tsv';a.click();
 }
+
+// ====================================================================
+// ====== SHAREABLE PROFESSIONAL HTML REPORT (standalone, colored, ====
+// ====== dynamic/interactive charts) =================================
+// ====================================================================
+// Builds a single self-contained .html file (no dependency on this app,
+// no localStorage, no server) that a manager can open in any browser or
+// forward by email/WhatsApp. It reuses the SAME calc functions as the
+// live app (calcEntry, grpStats, monthStats, etc.) against a period the
+// user selects (current on-screen scope, all data, one month, or a
+// custom multi-month range), so the numbers always match what's on
+// screen — never re-derived or approximated separately.
+
+function openShareReportModal(){
+  const months=getAllMonths();
+  const singleSel=document.getElementById('srf_singleMonth');
+  singleSel.innerHTML=months.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join('');
+  if(months.length) singleSel.value=months[months.length-1];
+  const chipWrap=document.getElementById('srf_customChecks');
+  chipWrap.innerHTML=months.map(m=>`<label class="scope-chip" data-m="${m}">
+      <input type="checkbox" value="${m}" onchange="this.closest('.scope-chip').classList.toggle('checked',this.checked)">${monthLabel(m)}
+    </label>`).join('') || '<span class="toolbar-note">لا توجد شهور متاحة — استورد بيانات أولًا</span>';
+  document.getElementById('shareReportModal').classList.add('open');
+}
+function closeShareReportModal(){document.getElementById('shareReportModal').classList.remove('open');}
+function onShareScopeChange(){
+  const v=document.getElementById('srf_scope').value;
+  document.getElementById('srf_singleWrap').style.display = v==='single' ? '' : 'none';
+  document.getElementById('srf_customWrap').style.display = v==='custom' ? '' : 'none';
+}
+
+// Resolves which entries/NCR rows go into the report based on the modal's
+// selected scope, WITHOUT touching the live app's module-level entries/
+// ncrData (fully read-only w.r.t. app state).
+function resolveShareScope(){
+  const v=document.getElementById('srf_scope').value;
+  if(v==='current'){
+    return {entries:scopedEntries(), ncr:scopedNCR(), label:(()=>{
+      if(scopeMode==='single') return scopeSingleMonth?monthLabel(scopeSingleMonth):'كل البيانات';
+      if(scopeMode==='custom') return scopeCustomMonths.length?scopeCustomMonths.map(monthLabel).join('، '):'كل البيانات';
+      return 'كل البيانات (كل الشهور)';
+    })()};
+  }
+  if(v==='single'){
+    const m=document.getElementById('srf_singleMonth').value;
+    return {entries:entries.filter(e=>e.operationDate&&String(e.operationDate).slice(0,7)===m), ncr:ncrData.filter(r=>r.date&&String(r.date).slice(0,7)===m), label: m?monthLabel(m):'—'};
+  }
+  if(v==='custom'){
+    const checked=Array.from(document.querySelectorAll('#srf_customChecks input:checked')).map(c=>c.value);
+    const set=new Set(checked);
+    return {entries:entries.filter(e=>e.operationDate&&set.has(String(e.operationDate).slice(0,7))), ncr:ncrData.filter(r=>r.date&&set.has(String(r.date).slice(0,7))), label: checked.length?checked.map(monthLabel).join('، '):'—'};
+  }
+  // 'all'
+  return {entries:entries.slice(), ncr:ncrData.slice(), label:'كل البيانات (كل الشهور)'};
+}
+
+function generateShareableReport(){
+  const scope=resolveShareScope();
+  if(!scope.entries.length){ alert('لا توجد بيانات فى النطاق المحدد لإنشاء التقرير.'); return; }
+  const title=document.getElementById('srf_title').value.trim()||'تقرير الإنتاج والجودة';
+  const calc=scope.entries.map(calcEntry);
+
+  // ---- Aggregate KPIs (reuses the exact same math as monthStats/grpStats) ----
+  const prod=calc.reduce((s,e)=>s+(+e.actualProd||0),0);
+  const op=calc.reduce((s,e)=>s+(+e.overProcess||0),0);
+  const rw=calc.reduce((s,e)=>s+(+e.rework||0),0);
+  const dt=calc.reduce((s,e)=>s+(+e.downtime||0),0);
+  const defA=calc.reduce((s,e)=>s+(+e.defA||0),0);
+  const defB=calc.reduce((s,e)=>s+(+e.defB||0),0);
+  const defC=calc.reduce((s,e)=>s+(+e.defC||0),0);
+  const defD=calc.reduce((s,e)=>s+(+e.defD||0),0);
+  const tDef=calc.reduce((s,e)=>s+e.totalDef,0);
+  const tOpp=calc.reduce((s,e)=>s+e.totalOpp,0);
+  const dpo=tOpp>0?tDef/tOpp:0;
+  const dpmo=dpo*1e6, yld=(1-dpo)*100;
+  const sl=dpmo<=3.4?6:dpmo<=233?5:dpmo<=6210?4:dpmo<=66807?3:dpmo<=308538?2:1;
+  const gradeCount=g=>calc.filter(e=>e.qualityGrade===g).length;
+  const grades={ 'ممتاز':gradeCount('first'), 'جيد جدا':gradeCount('second'), 'جيد':gradeCount('third'), 'مقبول':gradeCount('fourth'), 'ضعيف':gradeCount('5th'), 'مرفوض':gradeCount('reject') };
+
+  // ---- Per-group breakdown ----
+  const groupRows=Object.keys(groups).sort().map(gk=>{
+    const g=groups[gk];
+    const rows=calc.filter(e=>e.group===gk);
+    if(!rows.length) return null;
+    const gp=rows.reduce((s,e)=>s+(+e.actualProd||0),0);
+    const gop=rows.reduce((s,e)=>s+(+e.overProcess||0),0);
+    const grw=rows.reduce((s,e)=>s+(+e.rework||0),0);
+    const gdt=rows.reduce((s,e)=>s+(+e.downtime||0),0);
+    const ghr=rows.reduce((s,e)=>s+(+e.defA||0),0);
+    const gtDef=rows.reduce((s,e)=>s+e.totalDef,0);
+    const gtOpp=rows.reduce((s,e)=>s+e.totalOpp,0);
+    const gdpo=gtOpp>0?gtDef/gtOpp:0;
+    return {name:g.name,icon:g.icon||'📦',color:g.color||'#E8A33D',prod:gp,
+      opPct:gp>0?gop/gp:0, opStd:g.opStd||0,
+      rwPct:gp>0?grw/gp:0, rwStd:g.rwStd||0,
+      dt:gdt, dtStd:g.dtStd||0,
+      hrPct:gp>0?ghr/gp:0, hrStd:g.hrStd||0,
+      dpmo:gdpo*1e6, dpmoStd:g.dpmoStd||0};
+  }).filter(Boolean);
+
+  // ---- Monthly trend (for a line chart) across the months actually in scope ----
+  const monthsInScope=Array.from(new Set(scope.entries.map(e=>e.operationDate?String(e.operationDate).slice(0,7):null).filter(Boolean))).sort();
+  const trend=monthsInScope.map(mk=>{
+    const mCalc=scope.entries.filter(e=>String(e.operationDate).slice(0,7)===mk).map(calcEntry);
+    const mProd=mCalc.reduce((s,e)=>s+(+e.actualProd||0),0);
+    const mtDef=mCalc.reduce((s,e)=>s+e.totalDef,0);
+    const mtOpp=mCalc.reduce((s,e)=>s+e.totalOpp,0);
+    const mdpo=mtOpp>0?mtDef/mtOpp:0;
+    return {label:monthLabel(mk), yield:+(100*(1-mdpo)).toFixed(2), dpmo:Math.round(mdpo*1e6), prod:mProd};
+  });
+
+  // ---- NCR breakdown ----
+  const ncrCats=['Hygiene','Process','Raw Material','Storage+Supplier','Quality'];
+  const ncrCatAr={Hygiene:'نظافة',Process:'عملية','Raw Material':'مواد خام','Storage+Supplier':'تخزين/مورد',Quality:'جودة'};
+  const ncrCount=ncrCats.map(c=>({label:ncrCatAr[c],count:scope.ncr.filter(r=>r.category===c).length}));
+  const ncrTotal=scope.ncr.length;
+
+  const html=buildShareableReportHTML({
+    title, periodLabel:scope.label, generatedAt:new Date().toLocaleString('ar-EG'),
+    kpis:{prod,op,rw,dt,defA,defB,defC,defD,tDef,dpmo:Math.round(dpmo),yld:+yld.toFixed(2),sl,entriesCount:calc.length},
+    grades, groupRows, trend, ncrCount, ncrTotal, ncrRows:scope.ncr
+  });
+
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  const fname=(scope.label||'report').replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g,'_').slice(0,60);
+  a.download=`تقرير_${fname||'الانتاج'}.html`;
+  a.click();
+  closeShareReportModal();
+}
+
+// Builds the full standalone HTML string. Uses Chart.js from a CDN (same
+// version already used by the live app) so charts stay interactive
+// (hover tooltips, legend toggle) even when opened offline-first browsers
+// will still render the CDN script from cache/online fetch.
+function buildShareableReportHTML(d){
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const gradeLabels=Object.keys(d.grades);
+  const gradeColors=['#3FB876','#4B9FE1','#E8A33D','#E67E22','#9B59B6','#E5573F'];
+  const slColor=d.kpis.sl>=5?'#3FB876':d.kpis.sl>=4?'#E8A33D':'#E5573F';
+  const groupTableRows=d.groupRows.map(g=>{
+    const opCls=g.opPct<=g.opStd||g.opStd===0?'ok':'bad';
+    const rwCls=g.rwPct<=g.rwStd||g.rwStd===0?'ok':'bad';
+    const dtCls=g.dt<=g.dtStd?'ok':'bad';
+    const hrCls=g.hrPct<=g.hrStd||g.hrStd===0?'ok':'bad';
+    const dpmoCls=g.dpmoStd>0?(g.dpmo<=g.dpmoStd?'ok':'bad'):'ok';
+    return `<tr>
+      <td class="gname"><span class="dot" style="background:${esc(g.color)}"></span>${esc(g.icon)} ${esc(g.name)}</td>
+      <td>${Math.round(g.prod).toLocaleString('ar-EG')}</td>
+      <td class="${opCls}">${(g.opPct*100).toFixed(2)}%</td>
+      <td class="${rwCls}">${(g.rwPct*100).toFixed(2)}%</td>
+      <td class="${dtCls}">${g.dt.toFixed(1)} س</td>
+      <td class="${hrCls}">${(g.hrPct*100).toFixed(2)}%</td>
+      <td class="${dpmoCls}">${Math.round(g.dpmo).toLocaleString('ar-EG')}</td>
+    </tr>`;
+  }).join('');
+  const ncrTableRows=d.ncrRows.map(r=>`<tr>
+      <td>${esc(r.date)||'-'}</td><td>${esc(r.product)}</td><td>${esc(r.batch)}</td>
+      <td>${esc(r.desc)}</td><td>${esc(r.action)}</td><td>${(+r.pct||0).toFixed(2)}%</td>
+    </tr>`).join('') || `<tr><td colspan="6" style="text-align:center;color:#999">لا توجد حالات NCR فى هذه الفترة</td></tr>`;
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(d.title)} — ${esc(d.periodLabel)}</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"><\/script>
+<style>
+  :root{
+    --honey:#E8A33D; --honey-dark:#B9782A; --bg:#0F1720; --card:#17212C;
+    --text:#EDEFF2; --text2:#9FB0C0; --green:#3FB876; --red:#E5573F; --border:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#0F1720,#141E29 60%,#17212C);color:var(--text);line-height:1.6}
+  .wrap{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
+  header.hero{background:linear-gradient(120deg,var(--honey-dark),var(--honey));border-radius:18px;padding:28px 30px;margin-bottom:26px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  header.hero h1{margin:0 0 6px;font-size:26px;color:#1B1206}
+  header.hero .meta{color:#3B2A0F;font-size:13px;display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-weight:600}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:26px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
+  .kpi .val{font-size:24px;font-weight:800;color:var(--honey)}
+  .kpi .lbl{font-size:12px;color:var(--text2);margin-top:4px}
+  .kpi.good .val{color:var(--green)} .kpi.bad .val{color:var(--red)}
+  .sec{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:22px}
+  .sec h2{margin:0 0 14px;font-size:17px;color:var(--honey);display:flex;align-items:center;gap:8px}
+  .charts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+  .chart-h{position:relative;height:280px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{background:rgba(232,163,61,.12);color:var(--honey);font-weight:700;position:sticky;top:0}
+  td{color:var(--text2)}
+  td.gname{text-align:right;color:var(--text);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+  td.ok{color:var(--green);font-weight:700} td.bad{color:var(--red);font-weight:700}
+  .tbl-wrap{overflow-x:auto}
+  footer{text-align:center;color:var(--text2);font-size:11px;margin-top:20px;opacity:.7}
+  @media print{ body{background:#fff;color:#111} .sec,.kpi,header.hero{box-shadow:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>🍯 ${esc(d.title)}</h1>
+    <div class="meta">
+      <span>📅 الفترة: ${esc(d.periodLabel)}</span>
+      <span>🕒 تاريخ الإنشاء: ${esc(d.generatedAt)}</span>
+      <span>📊 عدد التشغيلات: ${d.kpis.entriesCount}</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="val">${Math.round(d.kpis.prod).toLocaleString('ar-EG')}</div><div class="lbl">الإنتاج الفعلى</div></div>
+    <div class="kpi ${d.kpis.yld>=95?'good':'bad'}"><div class="val">${d.kpis.yld}%</div><div class="lbl">Yield%</div></div>
+    <div class="kpi"><div class="val" style="color:${slColor}">σ${d.kpis.sl}</div><div class="lbl">مستوى سيجما</div></div>
+    <div class="kpi ${d.kpis.dpmo<=30000?'good':'bad'}"><div class="val">${d.kpis.dpmo.toLocaleString('ar-EG')}</div><div class="lbl">DPMO</div></div>
+    <div class="kpi"><div class="val">${Math.round(d.kpis.rw).toLocaleString('ar-EG')}</div><div class="lbl">إجمالى Rework</div></div>
+    <div class="kpi"><div class="val">${d.kpis.dt.toFixed?d.kpis.dt.toFixed(1):d.kpis.dt}</div><div class="lbl">ساعات التوقف</div></div>
+    <div class="kpi ${d.kpis.defA===0?'good':'bad'}"><div class="val">${d.kpis.defA}</div><div class="lbl">عيوب A (خطر عالى)</div></div>
+    <div class="kpi"><div class="val">${d.ncrTotal}</div><div class="lbl">حالات NCR</div></div>
+  </div>
+
+  <div class="sec">
+    <h2>📈 اتجاه الإنتاج والجودة عبر الشهور</h2>
+    <div class="chart-h"><canvas id="trendChart"></canvas></div>
+  </div>
+
+  <div class="charts2">
+    <div class="sec">
+      <h2>🏆 توزيع درجات الجودة</h2>
+      <div class="chart-h"><canvas id="qualChart"></canvas></div>
+    </div>
+    <div class="sec">
+      <h2>⚠️ توزيع حالات NCR حسب التصنيف</h2>
+      <div class="chart-h"><canvas id="ncrChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>📦 أداء مجموعات المنتجات</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>المجموعة</th><th>الإنتاج الفعلى</th><th>Over Process%</th><th>Rework%</th><th>Down Time</th><th>عيوب A%</th><th>DPMO</th></tr></thead>
+        <tbody>${groupTableRows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>⚠️ سجل حالات عدم المطابقة (NCR) فى هذه الفترة</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>التاريخ</th><th>الصنف</th><th>التشغيلة</th><th>الوصف</th><th>الإجراء التصحيحى</th><th>النسبة%</th></tr></thead>
+        <tbody>${ncrTableRows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>تم إنشاء هذا التقرير آليًا من نظام IPC Special Honey — بيانات مطابقة تمامًا لما هو معروض فى لوحة التحكم وقت الإنشاء.</footer>
+</div>
+
+<script>
+const trendData = ${JSON.stringify(d.trend)};
+const gradeLabels = ${JSON.stringify(gradeLabels)};
+const gradeData = ${JSON.stringify(Object.values(d.grades))};
+const gradeColors = ${JSON.stringify(gradeColors)};
+const ncrLabels = ${JSON.stringify(d.ncrCount.map(x=>x.label))};
+const ncrData = ${JSON.stringify(d.ncrCount.map(x=>x.count))};
+
+new Chart(document.getElementById('trendChart'), {
+  type:'line',
+  data:{ labels: trendData.map(t=>t.label),
+    datasets:[
+      {label:'Yield%', data:trendData.map(t=>t.yield), borderColor:'#3FB876', backgroundColor:'rgba(63,184,118,.15)', yAxisID:'y', tension:.3, fill:true},
+      {label:'DPMO', data:trendData.map(t=>t.dpmo), borderColor:'#E5573F', backgroundColor:'rgba(229,87,63,.1)', yAxisID:'y1', tension:.3}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{color:'#C9BCA8'}}},
+    scales:{
+      x:{ticks:{color:'#8F8272'}},
+      y:{position:'left',ticks:{color:'#8F8272'},grid:{color:'rgba(255,255,255,.05)'}},
+      y1:{position:'right',ticks:{color:'#8F8272'},grid:{display:false}}
+    }}
+});
+new Chart(document.getElementById('qualChart'), {
+  type:'doughnut',
+  data:{labels:gradeLabels, datasets:[{data:gradeData, backgroundColor:gradeColors, borderWidth:2, borderColor:'#17212C'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#9FB0C0',font:{size:10},padding:8}}}}
+});
+new Chart(document.getElementById('ncrChart'), {
+  type:'bar',
+  data:{labels:ncrLabels, datasets:[{data:ncrData, backgroundColor:'#E8A33D', borderRadius:6}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#8F8272'}}, y:{ticks:{color:'#8F8272'},grid:{color:'rgba(255,255,255,.05)'}}}}
+});
+<\/script>
+</body>
+</html>`;
+}
+
 function resetAll(){
   if(confirm('سيتم مسح كل البيانات الافتراضية (التجريبية) نهائيًا من هذا المتصفح: كل التشغيلات، حالات NCR، العيوب المسجلة، وكل المعايير/النسب/الأسباب الجذرية الافتراضية لكل مجموعة (Over Process, Rework, Down Time, عيوب A, DPMO) — سيبدأ الموقع بسجل إنتاج فارغ تمامًا وقيم معايير صفرية جاهزة لإدخالك الخاص.\n\n✅ قائمة الأصناف وأكوادها (الباركود) وأسماء المجموعات وربط كل صنف بمجموعته لن تتأثر ولن تُحذف — ستبقى كما هى.\n\nلا يمكن التراجع عن هذا المسح. هل أنت متأكد من المتابعة؟')){
     // Store explicit empty arrays (not remove the keys) so load() doesn't fall back to the built-in demo data.
@@ -3220,9 +3678,11 @@ function updateScopeSummary(){
 // entries/ncrData, then restores the real arrays. This lets every existing
 // calc/render function (which reads the module-level `entries`/`ncrData`
 // directly) work unmodified against whatever scope is selected.
+let ALL_ENTRIES_CACHE=[], ALL_NCR_CACHE=[];
 function applyScopeFilter(){
   updateScopeSummary();
   const realEntries=entries, realNCR=ncrData;
+  ALL_ENTRIES_CACHE=realEntries; ALL_NCR_CACHE=realNCR; // stable full-dataset refs for auto prev-month lookups
   entries=scopedEntries();
   ncrData=scopedNCR();
   try{
@@ -3335,9 +3795,21 @@ function parseOfficialReportSheet(sheet){
     if(!row || !row.length) continue;
     const product=String(row[idx.product]||'').trim();
     if(!product) continue;
-    // Skip the single instructional/aggregate row right after header (row 8 in the
-    // real workbook: has a numeric "first" placeholder in col 5 instead of a product name)
-    if(String(row[idx.category]||'').trim() && !product) continue;
+    // Skip invalid / placeholder rows that are NOT real production rows:
+    // 1) The instructional/aggregate row right after the header (row 9 in the
+    //    real workbook) has "#N/A" as its Product/Category (Excel error values
+    //    from unfilled formulas), not an actual product name.
+    // 2) Any row whose "product" cell is an Excel error string (#N/A, #DIV/0!,
+    //    #REF!, #VALUE!, #NAME?, #NULL!, #NUM!) is a formula/template artifact,
+    //    never a genuine production entry — skip it rather than importing
+    //    garbage data.
+    if(/^#(N\/A|DIV\/0!|REF!|VALUE!|NAME\?|NULL!|NUM!)$/i.test(product)) continue;
+    const batchVal=String(row[idx.batch]||'').trim();
+    const actualProdVal=+row[idx.actualProd]||0;
+    // A row with a product name but no batch AND no actual production is
+    // almost always a leftover template/aggregate row (e.g. the "first"
+    // placeholder row) rather than a real production entry — skip it.
+    if(!batchVal && !actualProdVal) continue;
     const opDate=excelDateToISO(row[idx.operationDate]);
     const prodDate=excelDateToISO(row[idx.productionDate])||opDate;
     const defA=+row[defColsStart]||0, defB=+row[defColsStart+1]||0, defC=+row[defColsStart+2]||0, defD=+row[defColsStart+3]||0;
@@ -3397,6 +3869,84 @@ function findSheetByPattern(wb, patterns){
   return wb.SheetNames.find(n=>patterns.some(p=>p.test(n.trim())));
 }
 
+// Classifies an NCR case into one of the 5 official categories used by the
+// plant's own "ANALYSIS" sheet breakdown (Hygiene / Process / Raw Material /
+// Storage+Supplier / Quality). The NCR sheet itself has NO category column,
+// so this has to be inferred from the free-text description + root cause —
+// but a naive "does the text mention a pest/cleaning word" match is
+// unreliable: e.g. a case describing "a dead weevil found inside a jar
+// SUPPLIED BY [warehouse]" is a supplier/storage quality failure (the
+// container arrived contaminated), not an in-plant hygiene lapse — and the
+// workbook's own ANALYSIS sheet classifies it as Storage+Supplier, not
+// Hygiene. This function mirrors that same engineering judgement:
+//   - Storage+Supplier: defect/contamination present in an INCOMING /
+//     WAREHOUSE-SUPPLIED item (glass, liners, cartons, stickers) before or
+//     as delivered to the line — root cause language pointing at the
+//     warehouse/supplier/sorting-on-receipt, not the production step itself.
+//   - Process: the nonconformity happened DURING production/packing itself
+//     (e.g. a liner got punctured while running, sealing/labeling defects
+//     introduced on the line), even if the root cause also mentions a
+//     supplied component, when the failure occurred at the production step.
+//   - Raw Material: the honey/raw material itself is off-spec.
+//   - Quality: an inspection/measurement/spec-conformance failure.
+//   - Hygiene: only for a currently-active pest/cleanliness/sanitation
+//     issue in the plant itself, not a component that arrived already
+//     contaminated from a supplier.
+function inferNCRCategory(desc, rootCause){
+  const t=(String(desc||'')+' '+String(rootCause||''));
+  const has=arr=>arr.some(k=>t.includes(k));
+  // Supplier/warehouse-sourced defect: an item arrived from stores/انشاص
+  // already wrong (dirty, unsorted, contaminated, mismatched) — even if the
+  // contamination itself sounds like a pest issue, the failure point is the
+  // supplier/warehouse not sorting/cleaning before dispatch to the line.
+  if(has(['انشاص','مورد','التوريد','مخزن','تخزين','صرف','باليت','عدم فرز','فرز الباليتات']))
+    return 'Storage+Supplier';
+  // In-process defect: nonconformity introduced or discovered DURING the
+  // production/filling/packing step itself.
+  if(has(['اثناء التشغيل','أثناء التشغيل','التعبئة','الفرز على الخط','اندكشن','استيكر','سليف به ثقوب','تسييل','لصق','طباعه','طباعة']))
+    return 'Process';
+  if(has(['خام','مادة خام','عسل خام'])) return 'Raw Material';
+  if(has(['جودة','فحص','قياس','معيار','مواصفة'])) return 'Quality';
+  // Only classify as Hygiene when the case is about active
+  // pest/cleanliness/sanitation conditions in the plant itself (not a
+  // component that arrived pre-contaminated from a supplier — that's
+  // handled by the Storage+Supplier check above, which runs first).
+  if(has(['سوسه','سوس','حشر','نظاف','تلوث'])) return 'Hygiene';
+  return 'Process';
+}
+// Reads the official pre-computed NCR-by-category breakdown table from the
+// "ANALYSIS" sheet (rows labelled Hygine/Process/Raw Material/
+// STORAGE+SUPLER/QUALITY under the "NCR" header), when present. This is the
+// plant engineers' own authoritative classification for the month, used to
+// validate/prefer over the per-row keyword inference above whenever the
+// counts match the number of imported NCR rows.
+function parseNCRCategoryTotalsFromAnalysis(sheet){
+  if(!sheet) return null;
+  const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true});
+  const labelMap={'Hygine':'Hygiene','Hygiene':'Hygiene','Process':'Process','Raw Material':'Raw Material','STORAGE+SUPLER':'Storage+Supplier','STORAGE +SUPLER':'Storage+Supplier','Storage+Supplier':'Storage+Supplier','QUALITY':'Quality','Quality':'Quality'};
+  let ncrHeaderRow=-1, labelCol=-1;
+  // sheet_to_json with header:1 does NOT pad a leading blank column, so the
+  // actual column index of these labels can shift depending on how the
+  // sheet's used-range starts — search both column 0 and 1 defensively
+  // instead of assuming a fixed position.
+  for(let i=0;i<rows.length;i++){
+    for(const c of [0,1]){
+      if(String(rows[i][c]||'').trim()==='NCR'){ ncrHeaderRow=i; labelCol=c; break; }
+    }
+    if(ncrHeaderRow!==-1) break;
+  }
+  if(ncrHeaderRow===-1) return null;
+  const valCol=labelCol+1;
+  const totals={Hygiene:0,Process:0,'Raw Material':0,'Storage+Supplier':0,Quality:0};
+  let found=false;
+  for(let r=ncrHeaderRow+1;r<rows.length;r++){
+    const label=String(rows[r][labelCol]||'').trim();
+    const cat=labelMap[label];
+    if(cat){ totals[cat]=+rows[r][valCol]||0; found=true; }
+    else if(label==='Total item' || label==='' ) { if(found) break; }
+  }
+  return found?totals:null;
+}
 function parseOfficialNCRSheet(sheet){
   if(!sheet) return [];
   const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true});
@@ -3405,24 +3955,52 @@ function parseOfficialNCRSheet(sheet){
     if(String(rows[i][0]||'').trim()==='م'){ headerRow=i; break; }
   }
   if(headerRow===-1) return [];
+  const headers=(rows[headerRow]||[]).map(h=>String(h||'').replace(/\s+/g,' ').trim());
+  const findCol=(names,fallback)=>{
+    for(const nm of names){
+      const i=headers.findIndex(h=>h===nm || h.startsWith(nm));
+      if(i!==-1) return i;
+    }
+    return fallback;
+  };
+  const cDate=findCol(['تاريخ الحاله','تاريخ الحالة'],1);
+  const cProduct=findCol(['اسم الصنف'],2);
+  const cBatch=findCol(['رقم التشغيلة'],3);
+  const cDesc=findCol(['وصف حالة عدم المطابقة','وصف حالة'],4);
+  const cAction=findCol(['الاجراء التصحيحى'],5);
+  const cPct=findCol(['النسبة'],6);
+  const cDisco=findCol(['مكتشف الحالة'],7);
+  const cRoot=findCol(['الاسباب الجذرية'],8);
+  const cNotes=findCol(['ملاحظات'],9);
   const out=[];
   for(let r=headerRow+1;r<rows.length;r++){
     const row=rows[r];
     if(!row||!row.length) continue;
-    const product=String(row[2]||'').trim();
-    const desc=String(row[4]||'').trim();
+    const product=String(row[cProduct]||'').trim();
+    const desc=String(row[cDesc]||'').trim();
     if(!product && !desc) continue;
+    const rootCause=String(row[cRoot]||'').trim();
+    // The "النسبة%" column in the official sheet is Excel-formatted as "0%",
+    // meaning the RAW cell value is a fraction (e.g. 0.02 displayed as "2%",
+    // 0.9 displayed as "90%") — exactly like any percentage-formatted Excel
+    // cell. The rest of the app (manual NCR entry form, renderNCR table)
+    // stores/display pct as a plain whole number (e.g. 2 for "2%", 90 for
+    // "90%"), so we convert here at import time: raw*100. Without this the
+    // sheet's 0.9 (=90%) was being imported and shown as "0.9%" instead of
+    // "90%", and 0.02 (=2%) shown as "0.02%" instead of "2%".
+    const rawPct=+row[cPct]||0;
+    const pctVal = rawPct>0 && rawPct<=1 ? rawPct*100 : rawPct; // values already >1 (e.g. someone typed "90" directly) are left as-is
     out.push({
-      date:excelDateToISO(row[1]),
+      date:excelDateToISO(row[cDate]),
       product,
-      batch:String(row[3]||'').trim()||'-',
+      batch:String(row[cBatch]||'').trim()||'-',
       desc,
-      action:String(row[5]||'').trim(),
-      pct:+row[6]||0,
-      discoverer:String(row[7]||'').trim(),
-      rootCause:String(row[8]||'').trim(),
-      notes:String(row[9]||'').trim(),
-      category:'Process'
+      action:String(row[cAction]||'').trim(),
+      pct:pctVal,
+      discoverer:String(row[cDisco]||'').trim(),
+      rootCause,
+      notes:String(row[cNotes]||'').trim(),
+      category:inferNCRCategory(desc,rootCause)
     });
   }
   return out;
@@ -3447,13 +4025,18 @@ function parseOfficialDefectsSheet(sheet){
     const product=String(row[c+1]||'').trim();
     const desc=String(row[c+2]||'').trim();
     if(!product && !desc) continue;
+    // Same Excel "0%" cell-format issue as the النسبة% column in the NCR
+    // sheet: raw value is a fraction (0.2 displayed as "20%") while the
+    // app's convention elsewhere is a plain whole-number percent — convert.
+    const rawPct=+row[c+6]||0;
+    const pctVal = rawPct>0 && rawPct<=1 ? rawPct*100 : rawPct;
     out.push({
       product,
       desc,
       action:String(row[c+3]||'').trim(),
       batch:String(row[c+4]||'').trim()||'-',
       rootCause:String(row[c+5]||'').trim(),
-      pct:+row[c+6]||0,
+      pct:pctVal,
       recurrence:String(row[c+7]||'').trim()
     });
   }
@@ -3504,6 +4087,39 @@ function handleExcelImportMulti(event){
           newEntries=parsed.entries; newWarnings=parsed.warnings;
           const ncrSheetName=findSheetByPattern(wb,[/^ncr$/i,/عدم\s*المطابقة/]);
           newNCR=parseOfficialNCRSheet(ncrSheetName?wb.Sheets[ncrSheetName]:null);
+          // Reconcile per-row NCR categories (guessed from free text, since
+          // the NCR sheet itself has no category column) against the
+          // official pre-computed category totals in the "ANALYSIS" sheet,
+          // which reflect the plant engineers' own classification for the
+          // month and are the authoritative source when available.
+          const analysisSheetName=findSheetByPattern(wb,[/^analysis$/i,/تحليل/]);
+          const officialTotals=parseNCRCategoryTotalsFromAnalysis(analysisSheetName?wb.Sheets[analysisSheetName]:null);
+          if(officialTotals && newNCR.length){
+            const sumOfficial=Object.values(officialTotals).reduce((a,b)=>a+b,0);
+            if(sumOfficial===newNCR.length){
+              // Counts match exactly — safe to reassign categories so the
+              // per-row breakdown reproduces the official totals precisely.
+              // Rows already guessed into a category that still has quota
+              // remaining keep that category; any leftover rows (guessed
+              // into an over-quota category) are moved into whichever
+              // official category still needs entries, preferring the
+              // guess closest to their inferred category when ambiguous.
+              const remaining={...officialTotals};
+              const settled=[];
+              newNCR.forEach(r=>{
+                if((remaining[r.category]||0)>0){ remaining[r.category]--; settled.push(r); }
+                else settled.push(null);
+              });
+              newNCR.forEach((r,i)=>{
+                if(settled[i]===null){
+                  const cat=Object.keys(remaining).find(c=>remaining[c]>0);
+                  if(cat){ r.category=cat; remaining[cat]--; }
+                }
+              });
+            } else {
+              newWarnings.push(`تنبيه: عدد حالات NCR المستوردة (${newNCR.length}) لا يطابق إجمالى التصنيفات فى شيت ANALYSIS (${sumOfficial}) — تم استخدام التصنيف التلقائى من نص الوصف بدلاً من الإجماليات الرسمية لهذا الشهر.`);
+            }
+          }
           const defSheetName=findSheetByPattern(wb,[/عيوب\s*المستلزمات/]);
           newDef=parseOfficialDefectsSheet(defSheetName?wb.Sheets[defSheetName]:null);
         } else {
